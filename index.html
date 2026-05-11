@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="信号換算">
+<meta name="theme-color" content="#1a1f2e">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231a1f2e'/%3E%3Ctext x='50' y='62' font-size='32' font-weight='800' text-anchor='middle' fill='%2338bdf8'%3E4-20%3C/text%3E%3Ctext x='50' y='84' font-size='14' font-weight='700' text-anchor='middle' fill='%237dd3fc'%3EmA%3C/text%3E%3C/svg%3E">
+<title>信号レンジ換算 | AeroTech Lab</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+  ::-webkit-scrollbar { display: none; }
+  input, select, button, textarea { font-family: inherit; font-size: 16px; }
+  button { -webkit-appearance: none; appearance: none; }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  /* スマホのタップ反応を爆速に */
+  button, input, label, .preset-btn {
+    touch-action: manipulation;
+  }
+
+  :root {
+    --bg: #1a1f2e;
+    --bg-card: #242b3d;
+    --bg-card-grad: #2a3142;
+    --bg-input: #131826;
+    --border-mid: #1e3a5f;
+    --text: #e0f2fe;
+    --text-strong: #ffffff;
+    --text-mid: #bae6fd;
+    --text-dim: #7dd3fc;
+    --text-faint: #64748b;
+    --accent: #38bdf8;
+    --accent-strong: #0284c7;
+    --accent-bg: #082f49;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    width: 100%;
+  }
+  body {
+    padding-top: env(safe-area-inset-top, 0);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .header {
+    background: linear-gradient(180deg, #2a3142 0%, #1a1f2e 100%);
+    border-bottom: 1.5px solid #1e40af;
+    padding: 12px 14px;
+    position: sticky; top: 0; z-index: 50;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.5);
+  }
+  .header-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .header-left { flex: 1; min-width: 0; }
+  .header h1 {
+    font-size: 16px; font-weight: 700; color: var(--text-strong);
+    display: flex; align-items: center; gap: 6px; line-height: 1.2;
+  }
+  .pro-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: white; font-size: 9px; font-weight: 800;
+    padding: 2px 7px; border-radius: 3px; letter-spacing: 1px;
+    box-shadow: 0 0 10px rgba(56,189,248,0.5);
+  }
+  .subtitle { font-size: 10px; color: var(--text-faint); margin-top: 2px; font-family: var(--font-mono); }
+  .icon-btn {
+    background: transparent; border: 1px solid var(--accent);
+    color: var(--accent); padding: 8px 10px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    flex-shrink: 0; min-height: 38px;
+  }
+
+  .container { padding: 12px; }
+
+  .card {
+    background: linear-gradient(180deg, var(--bg-card-grad), var(--bg-card));
+    border: 1px solid var(--border-mid);
+    border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+  }
+  .card-title {
+    font-size: 11px; font-weight: 700; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+  }
+  .card-title .num {
+    background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+    color: white; width: 20px; height: 20px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800;
+  }
+
+  .signal-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .signal-tabs button {
+    background: var(--bg-input); border: 1px solid var(--border-mid);
+    color: var(--text-faint); padding: 14px 8px; border-radius: 10px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    min-height: 50px; transition: all 0.15s;
+  }
+  .signal-tabs button.active {
+    background: linear-gradient(135deg, var(--accent-strong), #0369a1);
+    color: white; border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(56,189,248,0.4);
+  }
+
+  .preset-scroll {
+    display: flex; gap: 6px; margin-top: 10px;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px; scrollbar-width: none;
+  }
+  .preset-scroll::-webkit-scrollbar { display: none; }
+  .preset-btn {
+    background: var(--bg-input); border: 1px solid var(--border-mid);
+    color: var(--text-faint); padding: 8px 14px;
+    border-radius: 99px; font-size: 12px; font-family: var(--font-mono);
+    font-weight: 700; cursor: pointer; white-space: nowrap;
+    flex-shrink: 0; min-height: 36px;
+  }
+  .preset-btn.active {
+    background: rgba(56,189,248,0.15); border-color: var(--accent); color: var(--accent);
+  }
+
+  .range-section {
+    background: var(--bg-input); border: 1px solid var(--border-mid);
+    border-radius: 10px; padding: 12px; margin-bottom: 10px;
+  }
+  .range-section-title {
+    font-size: 10px; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 1px; font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .range-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .range-cell { display: flex; flex-direction: column; gap: 4px; }
+  .range-cell label {
+    font-size: 10px; color: var(--text-faint);
+    font-family: var(--font-mono); text-transform: uppercase;
+  }
+  .range-cell input {
+    background: var(--bg); border: 1px solid var(--border-mid);
+    color: var(--text); padding: 10px 12px; font-size: 16px;
+    font-weight: 700; border-radius: 8px; outline: none;
+    font-family: var(--font-mono); width: 100%; text-align: right;
+  }
+  .range-cell input:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56,189,248,0.2);
+  }
+
+  .unit-input-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .unit-input-row label {
+    font-size: 11px; color: var(--text-dim); text-transform: uppercase;
+    font-weight: 700; flex-shrink: 0;
+  }
+  .unit-input-row input {
+    flex: 1; background: var(--bg); border: 1px solid var(--border-mid);
+    color: var(--text); padding: 10px 12px; font-size: 14px;
+    border-radius: 8px; outline: none;
+  }
+
+  .check-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--bg-input); border: 1px solid var(--border-mid);
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .check-row label {
+    font-size: 13px; color: var(--text-mid); cursor: pointer;
+    display: flex; align-items: center; gap: 10px; flex: 1;
+  }
+  .check-row input[type="checkbox"] {
+    width: 22px; height: 22px; accent-color: var(--accent);
+    cursor: pointer; flex-shrink: 0;
+  }
+
+  .direction-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    padding: 4px; background: var(--bg-input);
+    border-radius: 12px; border: 1px solid var(--border-mid);
+    margin-bottom: 14px;
+  }
+  .direction-tabs button {
+    background: transparent; border: none; color: var(--text-faint);
+    padding: 12px 8px; border-radius: 8px; font-size: 13px;
+    font-weight: 700; cursor: pointer; min-height: 44px;
+  }
+  .direction-tabs button.active {
+    background: linear-gradient(135deg, var(--accent-strong), #0369a1);
+    color: white; box-shadow: 0 0 10px rgba(56,189,248,0.4);
+  }
+
+  .main-input-wrap {
+    background: var(--bg-input); border: 1.5px solid var(--border-mid);
+    border-radius: 12px; padding: 16px; transition: all 0.2s;
+  }
+  .main-input-wrap:focus-within {
+    border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.15);
+  }
+  .main-input-label {
+    font-size: 11px; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 1px;
+    font-weight: 700; margin-bottom: 10px;
+  }
+  .main-input-row { display: flex; align-items: baseline; gap: 8px; }
+  .main-input-row input {
+    flex: 1; background: transparent; border: none;
+    color: var(--text-strong); padding: 4px 0; font-size: 32px;
+    font-weight: 800; outline: none; font-family: var(--font-mono);
+    min-width: 0; width: 100%; letter-spacing: -0.5px;
+  }
+  .main-input-row .unit {
+    font-size: 16px; color: var(--accent); font-weight: 700;
+    font-family: var(--font-mono); flex-shrink: 0;
+  }
+
+  .mode-toggle {
+    background: rgba(56,189,248,0.08); border: 1px solid var(--accent);
+    color: var(--accent); padding: 12px; border-radius: 10px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    width: 100%; margin-top: 10px; min-height: 44px;
+  }
+
+  .multi-input-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .multi-input-cell {
+    background: var(--bg-input); border: 1px solid var(--border-mid);
+    border-radius: 8px; padding: 8px 10px;
+  }
+  .multi-input-cell label {
+    font-size: 9px; color: var(--text-faint);
+    text-transform: uppercase; margin-bottom: 4px; display: block;
+  }
+  .multi-input-cell input {
+    width: 100%; background: transparent; border: none; color: var(--text);
+    padding: 2px 0; font-size: 16px; font-weight: 700;
+    text-align: center; outline: none; font-family: var(--font-mono);
+  }
+
+  .result-card {
+    background: linear-gradient(135deg, #082f49, #1a1f2e);
+    border: 1.5px solid var(--accent); border-radius: 16px;
+    padding: 18px 14px; margin-bottom: 12px;
+    box-shadow: 0 0 24px rgba(56,189,248,0.15);
+  }
+  .result-label {
+    font-size: 10px; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 2px;
+    font-weight: 700; text-align: center; margin-bottom: 8px;
+  }
+  .result-main {
+    display: flex; align-items: baseline; justify-content: center;
+    gap: 6px; flex-wrap: wrap;
+  }
+  .result-value {
+    font-size: 42px; font-weight: 800; color: var(--text-strong);
+    font-family: var(--font-mono); letter-spacing: -1px;
+    text-shadow: 0 0 16px rgba(56,189,248,0.5); line-height: 1.1;
+    word-break: break-all;
+  }
+  .result-unit {
+    font-size: 18px; color: var(--accent); font-weight: 700;
+  }
+  .result-detail {
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(56,189,248,0.2);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .result-detail-item { text-align: center; }
+  .result-detail-label {
+    font-size: 9px; color: var(--text-faint);
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;
+  }
+  .result-detail-value {
+    font-size: 12px; color: var(--text-mid);
+    font-family: var(--font-mono); font-weight: 700; word-break: break-all;
+  }
+
+  .scale-bar {
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(56,189,248,0.2);
+  }
+  .scale-track {
+    position: relative; height: 8px; background: var(--bg-input);
+    border-radius: 99px; border: 1px solid var(--border-mid);
+    margin: 6px 8px 18px;
+  }
+  .scale-fill {
+    position: absolute; height: 100%;
+    background: linear-gradient(90deg, var(--accent-strong), var(--accent));
+    border-radius: 99px; transition: width 0.3s;
+  }
+  .scale-marker {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 16px; height: 16px; background: white;
+    border: 3px solid var(--accent); border-radius: 50%;
+    box-shadow: 0 0 10px rgba(56,189,248,0.6);
+  }
+  .scale-labels {
+    display: flex; justify-content: space-between;
+    font-size: 9px; color: var(--text-faint);
+    font-family: var(--font-mono); padding: 0 4px; line-height: 1.3;
+  }
+  .scale-labels span { text-align: center; }
+
+  .multi-table {
+    width: 100%; border-collapse: collapse;
+    font-family: var(--font-mono); font-size: 12px;
+  }
+  .multi-table th {
+    background: var(--bg-input); color: var(--accent);
+    padding: 8px 6px; text-align: right;
+    border-bottom: 2px solid var(--accent);
+    font-size: 9px; text-transform: uppercase;
+  }
+  .multi-table th:first-child { text-align: center; }
+  .multi-table td {
+    padding: 8px 6px; text-align: right;
+    border-bottom: 1px solid var(--border-mid); color: var(--text-mid);
+  }
+  .multi-table td:first-child {
+    text-align: center; color: var(--accent); font-weight: 700;
+  }
+
+  .warning-text {
+    background: rgba(251,191,36,0.1); border: 1px solid var(--warn);
+    color: var(--warn); padding: 10px 12px; border-radius: 8px;
+    font-size: 12px; margin-top: 10px; line-height: 1.5;
+  }
+
+  /* 確定ボタン */
+  .confirm-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+    border: none;
+    color: white;
+    padding: 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 14px;
+    min-height: 50px;
+    box-shadow: 0 4px 16px rgba(56,189,248,0.4);
+    letter-spacing: 0.5px;
+  }
+  .confirm-btn:active { transform: scale(0.97); }
+  .confirm-toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--good);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 99px;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 4px 20px rgba(74,222,128,0.5);
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .confirm-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(-10px);
+  }
+
+  /* 履歴ページ */
+  .history-page {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 150;
+    display: none;
+    flex-direction: column;
+    padding-top: env(safe-area-inset-top, 0);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  .history-page.active { display: flex; }
+  .history-header {
+    background: linear-gradient(180deg, #2a3142, #1a1f2e);
+    border-bottom: 1.5px solid #1e40af;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.5);
+  }
+  .history-back {
+    background: var(--bg-input);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .history-title {
+    flex: 1;
+    color: var(--text-strong);
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .history-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .history-action-btn {
+    background: var(--bg-input);
+    border: 1px solid var(--border-mid);
+    color: var(--text-mid);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 38px;
+  }
+  .history-action-btn.danger {
+    border-color: var(--bad);
+    color: var(--bad);
+  }
+  .history-action-btn.primary {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .history-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+  }
+  .history-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .history-stat {
+    background: var(--bg-card);
+    border: 1px solid var(--border-mid);
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .history-stat-label {
+    font-size: 10px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .history-stat-value {
+    font-size: 18px;
+    color: var(--accent);
+    font-weight: 800;
+    font-family: var(--font-mono);
+  }
+  .history-empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-faint);
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .history-item {
+    background: linear-gradient(180deg, var(--bg-card-grad), var(--bg-card));
+    border: 1px solid var(--border-mid);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .history-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+  .history-item-time {
+    font-size: 10px;
+    color: var(--text-faint);
+    font-family: var(--font-mono);
+  }
+  .history-item-delete {
+    background: transparent;
+    border: 1px solid var(--bad);
+    color: var(--bad);
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .history-item-label {
+    background: var(--bg-input);
+    border: 1px solid var(--border-mid);
+    color: var(--text);
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    margin-bottom: 8px;
+    outline: none;
+    font-family: inherit;
+  }
+  .history-item-label:focus {
+    border-color: var(--accent);
+  }
+  .history-item-values {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .history-item-cell {
+    background: var(--bg-input);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .history-item-cell-label {
+    font-size: 9px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+  }
+  .history-item-cell-value {
+    font-size: 14px;
+    color: var(--text-strong);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    word-break: break-all;
+  }
+  .history-item-cell-value.accent { color: var(--accent); }
+  .history-item-meta {
+    font-size: 10px;
+    color: var(--text-faint);
+    line-height: 1.5;
+    margin-top: 4px;
+    font-family: var(--font-mono);
+  }
+
+  /* 削除確認ダイアログ */
+  .confirm-dialog {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 20px;
+  }
+  .confirm-dialog.active { display: flex; }
+  .confirm-dialog-box {
+    background: var(--bg-card);
+    border: 2px solid var(--bad);
+    border-radius: 16px;
+    padding: 20px;
+    max-width: 320px;
+    width: 100%;
+    text-align: center;
+  }
+  .confirm-dialog-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-strong);
+    margin-bottom: 8px;
+  }
+  .confirm-dialog-msg {
+    font-size: 13px;
+    color: var(--text-mid);
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  .confirm-dialog-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .confirm-dialog-buttons button {
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid;
+    min-height: 42px;
+  }
+  .confirm-cancel {
+    background: var(--bg-input);
+    border-color: var(--border-mid);
+    color: var(--text-mid);
+  }
+  .confirm-ok {
+    background: var(--bad);
+    border-color: var(--bad);
+    color: white;
+  }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+    display: none; align-items: flex-end; justify-content: center;
+    z-index: 100; backdrop-filter: blur(4px);
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--bg-card); border-top: 2px solid var(--accent);
+    border-radius: 18px 18px 0 0; width: 100%;
+    max-height: 90vh; max-height: 90dvh; overflow-y: auto;
+    box-shadow: 0 -8px 30px rgba(56,189,248,0.2);
+    animation: slideUp 0.3s ease;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-header {
+    position: sticky; top: 0; background: var(--bg-card);
+    padding: 14px 16px; border-bottom: 1px solid #1e40af;
+    display: flex; justify-content: space-between; align-items: center; z-index: 1;
+  }
+  .modal-title { font-size: 14px; font-weight: 700; color: var(--text-strong); }
+  .modal-close {
+    background: var(--bg-input); border: 1px solid var(--border-mid);
+    color: var(--text-mid); width: 32px; height: 32px;
+    border-radius: 50%; cursor: pointer; font-size: 14px;
+  }
+  .modal-body { padding: 16px; }
+  .modal-body h3 {
+    font-size: 12px; color: var(--accent); margin: 14px 0 6px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .modal-body p, .modal-body li {
+    font-size: 13px; color: var(--text-mid);
+    line-height: 1.6; margin-bottom: 4px;
+  }
+  .modal-body ul { padding-left: 18px; }
+  .formula {
+    background: var(--bg-input); padding: 10px;
+    border-radius: 8px; border-left: 3px solid var(--accent);
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--text-mid); line-height: 1.5; margin: 6px 0;
+    overflow-x: auto; white-space: pre;
+  }
+
+  .footer-note {
+    font-size: 9px; color: var(--text-faint); text-align: center;
+    padding: 16px 12px; line-height: 1.6; font-family: var(--font-mono);
+    border-top: 1px solid var(--border-mid); margin-top: 8px;
+  }
+  .footer-note strong { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-row">
+    <div class="header-left">
+      <h1>⚡ 信号レンジ換算 <span class="pro-badge">PRO</span></h1>
+      <div class="subtitle">4-20mA / V / Ω / Hz</div>
+    </div>
+    <button class="icon-btn" id="historyBtn" style="position:relative;">
+      📋 履歴
+      <span id="historyBadge" style="display:none;position:absolute;top:-6px;right:-6px;background:var(--accent);color:white;font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;min-width:18px;text-align:center;">0</span>
+    </button>
+    <button class="icon-btn" id="infoBtn">📐 式</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="card">
+    <div class="card-title"><span class="num">1</span>信号の種類</div>
+    <div class="signal-tabs">
+      <button class="active" data-signal="current">⚡ 電流</button>
+      <button data-signal="voltage">🔌 電圧</button>
+      <button data-signal="resistance">🌀 抵抗</button>
+      <button data-signal="frequency">📶 周波数</button>
+    </div>
+    <div class="preset-scroll" id="presetArea"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="num">2</span>レンジ設定</div>
+
+    <div class="range-section">
+      <div class="range-section-title">📡 信号レンジ</div>
+      <div class="range-row">
+        <div class="range-cell">
+          <label>最小</label>
+          <input type="number" id="signalLow" step="any" inputmode="decimal">
+        </div>
+        <div class="range-cell">
+          <label>最大</label>
+          <input type="number" id="signalHigh" step="any" inputmode="decimal">
+        </div>
+      </div>
+    </div>
+
+    <div class="range-section">
+      <div class="range-section-title">📊 工学値レンジ</div>
+      <div class="range-row">
+        <div class="range-cell">
+          <label>最小</label>
+          <input type="number" id="engLow" step="any" inputmode="decimal" value="0">
+        </div>
+        <div class="range-cell">
+          <label>最大</label>
+          <input type="number" id="engHigh" step="any" inputmode="decimal" value="100">
+        </div>
+      </div>
+      <div class="unit-input-row">
+        <label>単位</label>
+        <input type="text" id="engUnit" value="%RH" placeholder="例: °C, MPa">
+      </div>
+    </div>
+
+    <div class="check-row">
+      <label>
+        <input type="checkbox" id="reverseRange">
+        逆向きレンジ（4mA→100%、20mA→0%）
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="num">3</span>換算</div>
+    <div class="direction-tabs">
+      <button class="active" data-direction="s2e">信号 → 工学値</button>
+      <button data-direction="e2s">工学値 → 信号</button>
+    </div>
+
+    <div id="singleInput">
+      <div class="main-input-wrap">
+        <div class="main-input-label" id="mainInputLabel">信号値</div>
+        <div class="main-input-row">
+          <input type="number" id="mainInput" step="any" inputmode="decimal" value="12">
+          <span class="unit" id="mainInputUnit">mA</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="mode-toggle" id="multiToggle">📋 多点計算モード</button>
+
+    <div id="multiInput" style="display:none;">
+      <div style="font-size:11px;color:var(--text-faint);margin:10px 2px 8px;">複数点を一気に計算（最大6点）</div>
+      <div class="multi-input-list" id="multiPoints"></div>
+    </div>
+  </div>
+
+  <div id="resultArea"></div>
+</div>
+
+<div class="footer-note">
+  <strong>❄ AeroTech Lab ❄</strong><br>
+  SIGNAL RANGE CONVERTER  //  v1.0<br>
+  <span style="font-size:9px;opacity:0.6;">※ 線形比例の理論値です。実機では校正値を確認してください。</span>
+</div>
+
+<div class="modal-overlay" id="infoModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📐 計算式と原理</div>
+      <button class="modal-close" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <h3>線形換算の基本式</h3>
+      <p>信号レンジと工学値レンジを線形にマッピング。</p>
+      <div class="formula">▸ 信号 → 工学値
+EU = EL_min + (S - SL_min)
+   × (EL_max - EL_min)
+   / (SL_max - SL_min)
+
+▸ 工学値 → 信号
+S = SL_min + (EU - EL_min)
+  × (SL_max - SL_min)
+  / (EL_max - EL_min)</div>
+
+      <h3>一般的な信号規格</h3>
+      <ul>
+        <li><strong>4-20 mA</strong>: 業界標準。ノイズに強く、断線検出も可能</li>
+        <li><strong>0-20 mA</strong>: 旧規格</li>
+        <li><strong>1-5 V</strong>: 4-20mAを250Ωで電圧変換</li>
+        <li><strong>0-10 V</strong>: ヨーロッパ系、HVAC機器で多用</li>
+      </ul>
+
+      <h3>4-20mAが標準な理由</h3>
+      <ul>
+        <li><strong>0mA = 断線</strong>として検出可能</li>
+        <li>電流値は配線抵抗の影響を受けない</li>
+        <li>電源と信号を1ペアで送れる（2線式）</li>
+      </ul>
+
+      <h3>逆向きレンジ</h3>
+      <p>「信号MIN = 工学値MAX」のケース。例: 4mA = 100%、20mA = 0%</p>
+
+      <h3>周波数信号</h3>
+      <p>渦流量計などのパルス出力に対応。Hzから流量への線形換算。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 確定トースト -->
+<div class="confirm-toast" id="confirmToast">✓ 履歴に追加しました</div>
+
+<!-- 履歴ページ -->
+<div class="history-page" id="historyPage">
+  <div class="history-header">
+    <button class="history-back" id="historyBack">←</button>
+    <div class="history-title">📋 計算履歴</div>
+    <div class="history-actions">
+      <button class="history-action-btn primary" id="exportCsv">📥 CSV</button>
+      <button class="history-action-btn danger" id="clearAll">🗑️</button>
+    </div>
+  </div>
+  <div class="history-body" id="historyBody"></div>
+</div>
+
+<!-- 削除確認 -->
+<div class="confirm-dialog" id="confirmDialog">
+  <div class="confirm-dialog-box">
+    <div class="confirm-dialog-title" id="confirmDialogTitle">確認</div>
+    <div class="confirm-dialog-msg" id="confirmDialogMsg">本当に削除しますか？</div>
+    <div class="confirm-dialog-buttons">
+      <button class="confirm-cancel" id="confirmCancelBtn">キャンセル</button>
+      <button class="confirm-ok" id="confirmOkBtn">削除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PRESETS = {
+  current: [
+    { label: "4-20 mA", low: 4, high: 20, unit: "mA" },
+    { label: "0-20 mA", low: 0, high: 20, unit: "mA" },
+    { label: "0-100 mA", low: 0, high: 100, unit: "mA" },
+    { label: "カスタム", custom: true, unit: "mA" },
+  ],
+  voltage: [
+    { label: "1-5 V", low: 1, high: 5, unit: "V" },
+    { label: "0-5 V", low: 0, high: 5, unit: "V" },
+    { label: "0-10 V", low: 0, high: 10, unit: "V" },
+    { label: "0-1 V", low: 0, high: 1, unit: "V" },
+    { label: "0-100 mV", low: 0, high: 100, unit: "mV" },
+    { label: "カスタム", custom: true, unit: "V" },
+  ],
+  resistance: [
+    { label: "0-1 kΩ", low: 0, high: 1000, unit: "Ω" },
+    { label: "0-10 kΩ", low: 0, high: 10000, unit: "Ω" },
+    { label: "Pt100 範囲", low: 100, high: 138.5, unit: "Ω" },
+    { label: "カスタム", custom: true, unit: "Ω" },
+  ],
+  frequency: [
+    { label: "0-1 kHz", low: 0, high: 1000, unit: "Hz" },
+    { label: "0-10 kHz", low: 0, high: 10000, unit: "Hz" },
+    { label: "0-100 Hz", low: 0, high: 100, unit: "Hz" },
+    { label: "カスタム", custom: true, unit: "Hz" },
+  ],
+};
+
+const state = {
+  signal: "current", preset: 0,
+  signalLow: 4, signalHigh: 20, signalUnit: "mA",
+  engLow: 0, engHigh: 100, engUnit: "%RH",
+  reverse: false, direction: "s2e", mainInput: 12,
+  multiMode: false, multiInputs: [4, 8, 12, 16, 20, ""],
+};
+
+function signalToEng(s) {
+  const sL = state.signalLow, sH = state.signalHigh;
+  const eL = state.reverse ? state.engHigh : state.engLow;
+  const eH = state.reverse ? state.engLow : state.engHigh;
+  if (sH === sL) return NaN;
+  return eL + (s - sL) * (eH - eL) / (sH - sL);
+}
+function engToSignal(e) {
+  const sL = state.signalLow, sH = state.signalHigh;
+  const eL = state.reverse ? state.engHigh : state.engLow;
+  const eH = state.reverse ? state.engLow : state.engHigh;
+  if (eH === eL) return NaN;
+  return sL + (e - eL) * (sH - sL) / (eH - eL);
+}
+function fmt(v, max = 4) {
+  if (!isFinite(v) || isNaN(v)) return "—";
+  const absV = Math.abs(v);
+  if (absV === 0) return "0";
+  if (absV >= 1000) return v.toFixed(2);
+  if (absV >= 100) return v.toFixed(3);
+  if (absV >= 10) return v.toFixed(4);
+  return v.toFixed(max);
+}
+function getPercent(s) {
+  const sL = state.signalLow, sH = state.signalHigh;
+  if (sH === sL) return 0;
+  return ((s - sL) / (sH - sL)) * 100;
+}
+
+function renderPresets() {
+  const area = document.getElementById("presetArea");
+  const presets = PRESETS[state.signal];
+  area.innerHTML = presets.map((p, i) => `
+    <button class="preset-btn ${state.preset === i ? 'active' : ''}" data-preset="${i}">${p.label}</button>
+  `).join("");
+  area.querySelectorAll("[data-preset]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      const idx = parseInt(e.currentTarget.dataset.preset);
+      state.preset = idx;
+      const preset = presets[idx];
+      if (!preset.custom) {
+        state.signalLow = preset.low;
+        state.signalHigh = preset.high;
+      }
+      state.signalUnit = preset.unit;
+      state.mainInput = (state.signalLow + state.signalHigh) / 2;
+      state.multiInputs = [
+        state.signalLow,
+        state.signalLow + (state.signalHigh - state.signalLow) * 0.25,
+        state.signalLow + (state.signalHigh - state.signalLow) * 0.5,
+        state.signalLow + (state.signalHigh - state.signalLow) * 0.75,
+        state.signalHigh, ""
+      ];
+      render();
+    });
+  });
+}
+
+function render() {
+  renderPresets();
+  document.getElementById("signalLow").value = state.signalLow;
+  document.getElementById("signalHigh").value = state.signalHigh;
+  document.getElementById("engLow").value = state.engLow;
+  document.getElementById("engHigh").value = state.engHigh;
+  document.getElementById("engUnit").value = state.engUnit;
+  document.getElementById("reverseRange").checked = state.reverse;
+
+  const isS2E = state.direction === "s2e";
+  document.getElementById("mainInputLabel").textContent = isS2E ? "信号値" : "工学値";
+  document.getElementById("mainInputUnit").textContent = isS2E ? state.signalUnit : state.engUnit;
+  document.getElementById("mainInput").value = state.mainInput;
+
+  document.getElementById("singleInput").style.display = state.multiMode ? "none" : "block";
+  document.getElementById("multiInput").style.display = state.multiMode ? "block" : "none";
+  document.getElementById("multiToggle").textContent = state.multiMode
+    ? "📍 単点モードに戻る" : "📋 多点計算モード";
+
+  if (state.multiMode) renderMultiInputs();
+  renderResult();
+}
+
+function renderMultiInputs() {
+  const area = document.getElementById("multiPoints");
+  const isS2E = state.direction === "s2e";
+  const unit = isS2E ? state.signalUnit : state.engUnit;
+  area.innerHTML = state.multiInputs.map((v, i) => `
+    <div class="multi-input-cell">
+      <label>点${i+1} [${unit}]</label>
+      <input type="number" step="any" inputmode="decimal" value="${v}" data-point="${i}">
+    </div>
+  `).join("");
+  area.querySelectorAll("[data-point]").forEach(inp => {
+    inp.addEventListener("input", e => {
+      const idx = parseInt(e.target.dataset.point);
+      const val = e.target.value;
+      state.multiInputs[idx] = val === "" ? "" : parseFloat(val);
+      renderResult();
+    });
+  });
+}
+
+function renderResult() {
+  const area = document.getElementById("resultArea");
+  const isS2E = state.direction === "s2e";
+
+  if (state.multiMode) {
+    const fromUnit = isS2E ? state.signalUnit : state.engUnit;
+    const toUnit = isS2E ? state.engUnit : state.signalUnit;
+    const rows = state.multiInputs.map((v, i) => {
+      if (v === "" || isNaN(parseFloat(v))) return null;
+      const input = parseFloat(v);
+      const output = isS2E ? signalToEng(input) : engToSignal(input);
+      const pct = isS2E ? getPercent(input) : getPercent(engToSignal(input));
+      return { i, input, output, pct };
+    }).filter(Boolean);
+
+    if (rows.length === 0) {
+      area.innerHTML = `<div class="warning-text">⚠ 計算する点を入力してください</div>`;
+      return;
+    }
+    area.innerHTML = `
+      <div class="card">
+        <div class="card-title"><span class="num">📊</span>多点計算結果</div>
+        <table class="multi-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>入力<br>[${fromUnit}]</th>
+              <th>出力<br>[${toUnit}]</th>
+              <th>%</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td>${r.i + 1}</td>
+                <td>${fmt(r.input)}</td>
+                <td>${fmt(r.output)}</td>
+                <td>${fmt(r.pct, 1)}%</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+    return;
+  }
+
+  const input = state.mainInput;
+  const output = isS2E ? signalToEng(input) : engToSignal(input);
+  const signalVal = isS2E ? input : output;
+  const pct = getPercent(signalVal);
+
+  if (isNaN(output) || !isFinite(output)) {
+    area.innerHTML = `<div class="warning-text">⚠ 計算できません。レンジを確認してください。</div>`;
+    return;
+  }
+
+  const toUnit = isS2E ? state.engUnit : state.signalUnit;
+  const labelTo = isS2E ? "工学値" : "信号値";
+
+  let warning = "";
+  if (signalVal < Math.min(state.signalLow, state.signalHigh) ||
+      signalVal > Math.max(state.signalLow, state.signalHigh)) {
+    warning = `<div class="warning-text">⚠ 信号レンジ外（${fmt(signalVal)} ${state.signalUnit}）</div>`;
+  }
+
+  const sL = state.signalLow, sH = state.signalHigh;
+  const minS = Math.min(sL, sH), maxS = Math.max(sL, sH);
+  const barPct = Math.max(0, Math.min(100, ((signalVal - minS) / (maxS - minS)) * 100));
+
+  area.innerHTML = `
+    <div class="result-card">
+      <div class="result-label">${labelTo}</div>
+      <div class="result-main">
+        <span class="result-value">${fmt(output)}</span>
+        <span class="result-unit">${toUnit}</span>
+      </div>
+      <div class="result-detail">
+        <div class="result-detail-item">
+          <div class="result-detail-label">信号</div>
+          <div class="result-detail-value">${fmt(signalVal)} ${state.signalUnit}</div>
+        </div>
+        <div class="result-detail-item">
+          <div class="result-detail-label">スケール</div>
+          <div class="result-detail-value">${fmt(pct, 2)} %</div>
+        </div>
+      </div>
+      <div class="scale-bar">
+        <div class="scale-track">
+          <div class="scale-fill" style="width:${barPct}%"></div>
+          <div class="scale-marker" style="left:${barPct}%"></div>
+        </div>
+        <div class="scale-labels">
+          <span>${fmt(state.signalLow)}${state.signalUnit}<br>${fmt(state.reverse ? state.engHigh : state.engLow)}${state.engUnit}</span>
+          <span>${fmt(state.signalHigh)}${state.signalUnit}<br>${fmt(state.reverse ? state.engLow : state.engHigh)}${state.engUnit}</span>
+        </div>
+      </div>
+      ${warning}
+      <button class="confirm-btn" id="confirmBtn">✓ 結果を履歴に追加</button>
+    </div>
+  `;
+  // 確定ボタンのイベント登録
+  const confirmBtn = document.getElementById("confirmBtn");
+  if (confirmBtn) {
+    confirmBtn.addEventListener("click", addToHistory);
+  }
+}
+
+document.querySelectorAll("[data-signal]").forEach(btn => {
+  btn.addEventListener("click", e => {
+    document.querySelectorAll("[data-signal]").forEach(b => b.classList.remove("active"));
+    e.currentTarget.classList.add("active");
+    state.signal = e.currentTarget.dataset.signal;
+    state.preset = 0;
+    const p = PRESETS[state.signal][0];
+    if (!p.custom) {
+      state.signalLow = p.low;
+      state.signalHigh = p.high;
+    }
+    state.signalUnit = p.unit;
+    state.mainInput = (state.signalLow + state.signalHigh) / 2;
+    state.multiInputs = [
+      state.signalLow,
+      state.signalLow + (state.signalHigh - state.signalLow) * 0.25,
+      state.signalLow + (state.signalHigh - state.signalLow) * 0.5,
+      state.signalLow + (state.signalHigh - state.signalLow) * 0.75,
+      state.signalHigh, ""
+    ];
+    render();
+  });
+});
+
+document.querySelectorAll("[data-direction]").forEach(btn => {
+  btn.addEventListener("click", e => {
+    document.querySelectorAll("[data-direction]").forEach(b => b.classList.remove("active"));
+    e.currentTarget.classList.add("active");
+    state.direction = e.currentTarget.dataset.direction;
+    if (state.direction === "s2e") {
+      state.mainInput = (state.signalLow + state.signalHigh) / 2;
+    } else {
+      state.mainInput = (state.engLow + state.engHigh) / 2;
+    }
+    render();
+  });
+});
+
+["signalLow", "signalHigh", "engLow", "engHigh"].forEach(id => {
+  document.getElementById(id).addEventListener("input", e => {
+    state[id] = parseFloat(e.target.value) || 0;
+    state.preset = -1;
+    renderResult();
+  });
+});
+
+document.getElementById("engUnit").addEventListener("input", e => {
+  state.engUnit = e.target.value || "";
+  render();
+});
+
+document.getElementById("reverseRange").addEventListener("change", e => {
+  state.reverse = e.target.checked;
+  renderResult();
+});
+
+document.getElementById("mainInput").addEventListener("input", e => {
+  state.mainInput = parseFloat(e.target.value) || 0;
+  renderResult();
+});
+
+document.getElementById("multiToggle").addEventListener("click", () => {
+  state.multiMode = !state.multiMode;
+  render();
+});
+
+document.getElementById("infoBtn").addEventListener("click", () => {
+  document.getElementById("infoModal").classList.add("active");
+});
+
+// ──────────────────────────────────────
+// 履歴管理（localStorage）
+// ──────────────────────────────────────
+const HISTORY_KEY = "signal_history_v1";
+
+function loadHistory() {
+  try {
+    return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+  } catch { return []; }
+}
+
+function saveHistory(history) {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    updateHistoryBadge();
+  } catch (e) {
+    console.error("Storage failed:", e);
+  }
+}
+
+function updateHistoryBadge() {
+  const history = loadHistory();
+  const badge = document.getElementById("historyBadge");
+  if (history.length > 0) {
+    badge.textContent = history.length;
+    badge.style.display = "inline-block";
+  } else {
+    badge.style.display = "none";
+  }
+}
+
+function addToHistory() {
+  const isS2E = state.direction === "s2e";
+  const input = state.mainInput;
+  const output = isS2E ? signalToEng(input) : engToSignal(input);
+  if (isNaN(output) || !isFinite(output)) return;
+
+  const signalVal = isS2E ? input : output;
+  const engVal = isS2E ? output : input;
+  const pct = getPercent(signalVal);
+
+  const entry = {
+    id: Date.now(),
+    timestamp: new Date().toISOString(),
+    label: "",
+    signal: state.signal,
+    direction: state.direction,
+    signalLow: state.signalLow,
+    signalHigh: state.signalHigh,
+    signalUnit: state.signalUnit,
+    engLow: state.engLow,
+    engHigh: state.engHigh,
+    engUnit: state.engUnit,
+    reverse: state.reverse,
+    input: input,
+    output: output,
+    signalVal: signalVal,
+    engVal: engVal,
+    pct: pct,
+  };
+
+  const history = loadHistory();
+  history.unshift(entry); // 新しいものを先頭に
+  saveHistory(history);
+
+  // トースト表示
+  const toast = document.getElementById("confirmToast");
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 1500);
+}
+
+function renderHistory() {
+  const body = document.getElementById("historyBody");
+  const history = loadHistory();
+
+  if (history.length === 0) {
+    body.innerHTML = `
+      <div class="history-empty">
+        📭<br>
+        まだ履歴がありません<br>
+        <span style="font-size:12px;">「結果を履歴に追加」ボタンで保存できます</span>
+      </div>
+    `;
+    return;
+  }
+
+  const totalCount = history.length;
+  const labeledCount = history.filter(h => h.label && h.label.trim()).length;
+
+  body.innerHTML = `
+    <div class="history-stats">
+      <div class="history-stat">
+        <div class="history-stat-label">記録数</div>
+        <div class="history-stat-value">${totalCount}</div>
+      </div>
+      <div class="history-stat">
+        <div class="history-stat-label">ラベル付き</div>
+        <div class="history-stat-value">${labeledCount}</div>
+      </div>
+    </div>
+    ${history.map((h, i) => `
+      <div class="history-item" data-id="${h.id}">
+        <div class="history-item-header">
+          <div class="history-item-time">${formatTimestamp(h.timestamp)}</div>
+          <button class="history-item-delete" data-delete="${h.id}">✕</button>
+        </div>
+        <input type="text" class="history-item-label" placeholder="メモ・ラベル（例：A点、試験中）"
+          value="${escapeHtml(h.label)}" data-label="${h.id}">
+        <div class="history-item-values">
+          <div class="history-item-cell">
+            <div class="history-item-cell-label">信号</div>
+            <div class="history-item-cell-value">${fmt(h.signalVal)} ${escapeHtml(h.signalUnit)}</div>
+          </div>
+          <div class="history-item-cell">
+            <div class="history-item-cell-label">工学値</div>
+            <div class="history-item-cell-value accent">${fmt(h.engVal)} ${escapeHtml(h.engUnit)}</div>
+          </div>
+        </div>
+        <div class="history-item-meta">
+          ${h.signalLow}〜${h.signalHigh} ${escapeHtml(h.signalUnit)}
+          → ${h.engLow}〜${h.engHigh} ${escapeHtml(h.engUnit)}
+          (${fmt(h.pct, 1)}%)${h.reverse ? " · 逆向き" : ""}
+        </div>
+      </div>
+    `).join("")}
+  `;
+
+  // ラベル入力イベント
+  body.querySelectorAll("[data-label]").forEach(inp => {
+    inp.addEventListener("input", e => {
+      const id = parseInt(e.target.dataset.label);
+      const history = loadHistory();
+      const item = history.find(h => h.id === id);
+      if (item) {
+        item.label = e.target.value;
+        saveHistory(history);
+      }
+    });
+  });
+
+  // 削除イベント
+  body.querySelectorAll("[data-delete]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      const id = parseInt(e.currentTarget.dataset.delete);
+      showConfirm("履歴を削除", "この記録を削除しますか？", () => {
+        const history = loadHistory().filter(h => h.id !== id);
+        saveHistory(history);
+        renderHistory();
+      });
+    });
+  });
+}
+
+function formatTimestamp(iso) {
+  const d = new Date(iso);
+  const M = String(d.getMonth() + 1).padStart(2, "0");
+  const D = String(d.getDate()).padStart(2, "0");
+  const h = String(d.getHours()).padStart(2, "0");
+  const m = String(d.getMinutes()).padStart(2, "0");
+  return `${d.getFullYear()}/${M}/${D} ${h}:${m}`;
+}
+
+function escapeHtml(s) {
+  if (s == null) return "";
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
+
+// CSV エクスポート
+function exportCSV() {
+  const history = loadHistory();
+  if (history.length === 0) return;
+
+  const escape = (v) => {
+    if (v == null) return "";
+    const s = String(v);
+    return s.includes(",") || s.includes("\n") || s.includes('"')
+      ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+
+  const headers = [
+    "日時", "ラベル", "信号種別", "方向",
+    "信号レンジ最小", "信号レンジ最大", "信号単位",
+    "工学値レンジ最小", "工学値レンジ最大", "工学値単位",
+    "逆向き", "信号値", "工学値", "スケール%"
+  ];
+
+  const rows = history.map(h => [
+    formatTimestamp(h.timestamp),
+    h.label || "",
+    h.signal,
+    h.direction === "s2e" ? "信号→工学値" : "工学値→信号",
+    h.signalLow, h.signalHigh, h.signalUnit,
+    h.engLow, h.engHigh, h.engUnit,
+    h.reverse ? "Yes" : "No",
+    h.signalVal, h.engVal, h.pct.toFixed(2)
+  ]);
+
+  const csv = "\uFEFF" + [headers, ...rows]
+    .map(row => row.map(escape).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  const now = new Date();
+  const ymd = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,"0")}${String(now.getDate()).padStart(2,"0")}`;
+  a.download = `signal-history-${ymd}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// 削除確認ダイアログ
+function showConfirm(title, msg, onOk) {
+  const dialog = document.getElementById("confirmDialog");
+  document.getElementById("confirmDialogTitle").textContent = title;
+  document.getElementById("confirmDialogMsg").textContent = msg;
+  dialog.classList.add("active");
+
+  const okBtn = document.getElementById("confirmOkBtn");
+  const cancelBtn = document.getElementById("confirmCancelBtn");
+
+  const close = () => dialog.classList.remove("active");
+  const handleOk = () => { close(); onOk(); cleanup(); };
+  const handleCancel = () => { close(); cleanup(); };
+  const cleanup = () => {
+    okBtn.removeEventListener("click", handleOk);
+    cancelBtn.removeEventListener("click", handleCancel);
+  };
+  okBtn.addEventListener("click", handleOk);
+  cancelBtn.addEventListener("click", handleCancel);
+}
+
+// 履歴ページの開閉
+document.getElementById("historyBtn").addEventListener("click", () => {
+  renderHistory();
+  document.getElementById("historyPage").classList.add("active");
+});
+document.getElementById("historyBack").addEventListener("click", () => {
+  document.getElementById("historyPage").classList.remove("active");
+});
+
+// CSV エクスポート
+document.getElementById("exportCsv").addEventListener("click", () => {
+  const history = loadHistory();
+  if (history.length === 0) {
+    alert("履歴がありません");
+    return;
+  }
+  exportCSV();
+});
+
+// 全削除
+document.getElementById("clearAll").addEventListener("click", () => {
+  const history = loadHistory();
+  if (history.length === 0) return;
+  showConfirm("全件削除", `${history.length}件の履歴をすべて削除します。よろしいですか？`, () => {
+    saveHistory([]);
+    renderHistory();
+  });
+});
+
+// 起動時にバッジ更新
+updateHistoryBadge();
+document.querySelectorAll("[data-close]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".modal-overlay").forEach(m => m.classList.remove("active"));
+  });
+});
+document.querySelectorAll(".modal-overlay").forEach(m => {
+  m.addEventListener("click", e => {
+    if (e.target === m) m.classList.remove("active");
+  });
+});
+
+render();
+</script>
+</body>
+</html>
